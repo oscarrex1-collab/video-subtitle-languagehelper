@@ -1,0 +1,9 @@
+# Normalize line endings to LF for all text files (consistent diffs for everyone)
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.gif binary
+*.webm binary
+*.zip binary
