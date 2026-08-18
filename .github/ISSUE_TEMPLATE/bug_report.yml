@@ -1,0 +1,54 @@
+name: Bug report
+description: Report a problem with the extension
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      description: Shown in chrome://extensions
+      placeholder: "1.6.0"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: "e.g. Chrome 126"
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "e.g. Windows 10, macOS 14, Linux"
+  - type: textarea
+    id: provider
+    attributes:
+      label: AI provider and model
+      description: Which provider was selected in Options and which model? (OpenAI / DeepSeek / OpenRouter)
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what actually happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a YouTube video
+        2. Right-click a word
+        3. ...
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Right-click the page → Inspect → Console. Paste any red error messages here.
+      render: shell
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, the video URL, subtitle file if relevant…

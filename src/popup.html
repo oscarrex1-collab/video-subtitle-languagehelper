@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title data-i18n="popupTitle"></title>
+    <style>
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        font-size: 13px;
+        margin: 8px;
+        min-width: 260px;
+        max-width: 320px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        gap: 8px;
+      }
+      h1 {
+        font-size: 14px;
+        margin: 0;
+        flex: 1;
+      }
+      #uiLangSelect {
+        font-size: 12px;
+        padding: 2px 4px;
+      }
+      #videoInfo {
+        font-size: 12px;
+        margin-bottom: 8px;
+        color: #444;
+        word-break: break-all;
+      }
+      #dropZone {
+        border: 2px dashed #0c746a;
+        border-radius: 6px;
+        padding: 16px;
+        text-align: center;
+        font-size: 12px;
+        color: #0c746a;
+        margin-bottom: 8px;
+      }
+      #dropZone.dragover {
+        background: #e0f4f2;
+      }
+      #dropZone small {
+        display: block;
+        margin-top: 4px;
+      }
+      #pickButton {
+        width: 100%;
+        padding: 6px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      #status {
+        margin-top: 6px;
+        font-size: 11px;
+        color: #555;
+        word-break: break-word;
+      }
+      #optionsLink {
+        display: block;
+        width: 100%;
+        margin-top: 10px;
+        padding: 6px;
+        font-size: 12px;
+        cursor: pointer;
+        background: #f5f5f5;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+      }
+      #optionsLink:hover {
+        background: #ececec;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <h1 data-i18n="popupTitle"></h1>
+      <select id="uiLangSelect"></select>
+    </div>
+    <div id="videoInfo" data-i18n="popupDetecting"></div>
+
+    <div id="dropZone">
+      <span data-i18n="popupDropTitle"></span>
+      <small data-i18n="popupDropHint"></small>
+    </div>
+
+    <button id="pickButton" type="button" data-i18n="popupPickButton"></button>
+    <input type="file" id="fileInput" accept=".srt,.vtt,.txt,.json" hidden />
+
+    <div id="status"></div>
+
+    <button id="optionsLink" type="button" data-i18n="popupOptions"></button>
+
+    <script src="i18n.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

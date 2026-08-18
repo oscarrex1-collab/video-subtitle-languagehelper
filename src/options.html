@@ -1,0 +1,351 @@
+<!-- src/options.html -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title data-i18n="optionsTitle"></title>
+    <style>
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-size: 14px;
+        margin: 16px;
+        max-width: 760px;
+      }
+      h1 {
+        font-size: 20px;
+        margin-bottom: 16px;
+      }
+      h2 {
+        font-size: 16px;
+        margin-top: 24px;
+        margin-bottom: 8px;
+      }
+      .field-group {
+        margin-bottom: 16px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      input[type="text"],
+      input[type="password"],
+      select,
+      textarea {
+        width: 100%;
+        padding: 6px 8px;
+        box-sizing: border-box;
+        font-size: 14px;
+        font-family: inherit;
+      }
+      textarea {
+        min-height: 260px;
+        resize: vertical;
+        line-height: 1.45;
+      }
+      .help {
+        font-size: 12px;
+        color: #555;
+        margin-top: 4px;
+      }
+      button {
+        padding: 6px 12px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .row .field-group {
+        flex: 1;
+        min-width: 200px;
+      }
+      #status {
+        margin-top: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        min-height: 1.2em;
+      }
+      #status.ok {
+        color: #008000;
+      }
+      #status.err {
+        color: #dc2626;
+      }
+      #providerKeyStatus {
+        font-weight: 600;
+      }
+      .key-status-ok {
+        color: #0f766e;
+      }
+      .key-status-missing {
+        color: #b45309;
+      }
+      #legacyNotice {
+        display: none;
+        margin-top: 10px;
+        padding: 8px 10px;
+        border: 1px solid #fcd34d;
+        background: #fffbeb;
+        border-radius: 6px;
+        color: #92400e;
+        font-size: 12px;
+      }
+      .key-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+      }
+      #testKeyStatus {
+        margin-top: 0;
+      }
+      hr {
+        margin: 24px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #ddd;
+        padding: 4px 6px;
+        text-align: left;
+      }
+      th {
+        background: #f7f7f7;
+      }
+      .small {
+        font-size: 11px;
+        color: #666;
+      }
+      td code {
+        word-break: break-all;
+      }
+      .delete-one {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      .delete-one:hover {
+        background: #fee2e2;
+      }
+      .danger-zone {
+        margin-top: 32px;
+        padding: 15px;
+        border: 1px solid #fee2e2;
+        background-color: #fef2f2;
+        border-radius: 8px;
+      }
+      .danger-zone h3 {
+        color: #991b1b;
+        margin: 0 0 10px 0;
+        font-size: 14px;
+      }
+      .danger-zone .help {
+        color: #b91c1c;
+        margin-top: 8px;
+      }
+      #clearAllLocalData {
+        background-color: #dc2626;
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 4px;
+        font-weight: bold;
+      }
+      #clearAllLocalData:hover {
+        background-color: #b91c1c;
+      }
+      #removeKey {
+        background: none;
+        border: 1px solid #dc2626;
+        color: #dc2626;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      #removeKey:hover {
+        background: #fef2f2;
+      }
+      #ankiStatus.ok {
+        color: #008000;
+      }
+      #ankiStatus.err {
+        color: #dc2626;
+      }
+      .save-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 4px;
+      }
+      .dirty-badge {
+        color: #b45309;
+        font-weight: 600;
+        font-size: 12px;
+      }
+      #save.dirty {
+        background: #fef3c7;
+        border: 2px solid #f59e0b;
+        color: #78350f;
+      }
+      .lang-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .lang-row select {
+        width: auto;
+      }
+      .prompt-actions {
+        margin-top: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 data-i18n="optionsTitle"></h1>
+
+    <div class="lang-row">
+      <label for="uiLangSelect" data-i18n="langLabel"></label>
+      <select id="uiLangSelect"></select>
+    </div>
+
+    <h2 data-i18n="sectionAi"></h2>
+
+    <div class="row">
+      <div class="field-group">
+        <label for="provider" data-i18n="labelProvider"></label>
+        <select id="provider">
+          <option value="openai">OpenAI</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="openrouter">OpenRouter</option>
+        </select>
+        <div class="help" data-i18n="helpProvider"></div>
+      </div>
+      <div class="field-group">
+        <label for="model" data-i18n="labelModel"></label>
+        <input type="text" id="model" list="modelList" placeholder="gpt-4o" />
+        <datalist id="modelList"></datalist>
+        <div class="help" data-i18n="helpModel"></div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="apiKey" id="apiKeyLabel"></label>
+      <input
+        type="password"
+        id="apiKey"
+        placeholder="sk-..."
+        autocomplete="off"
+      />
+      <div class="help" data-i18n="helpApiKey"></div>
+      <div id="providerKeyStatus" class="help"></div>
+      <div id="providerKeyHint" class="help" style="display: none"></div>
+      <div class="key-actions">
+        <button id="testKey" type="button" data-i18n="testKeyBtn"></button>
+        <button id="removeKey" type="button" data-i18n="removeKeyBtn"></button>
+        <span id="testKeyStatus" class="help"></span>
+      </div>
+      <div id="legacyNotice" class="help"></div>
+    </div>
+
+    <div class="row">
+      <div class="field-group">
+        <label for="nativeLanguage" data-i18n="labelNative"></label>
+        <select id="nativeLanguage"></select>
+        <div class="help" data-i18n="helpNative"></div>
+      </div>
+      <div class="field-group">
+        <label for="learningLanguage" data-i18n="labelLearning"></label>
+        <select id="learningLanguage"></select>
+        <div class="help" data-i18n="helpLearning"></div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="level" data-i18n="labelLevel"></label>
+      <select id="level">
+        <option value="A1">A1</option>
+        <option value="A2">A2</option>
+        <option value="B1">B1</option>
+        <option value="B2">B2</option>
+        <option value="C1">C1</option>
+        <option value="C2">C2</option>
+      </select>
+      <div class="help" data-i18n="helpLevel"></div>
+    </div>
+
+    <div class="save-row">
+      <button id="save" data-i18n="saveBtn"></button>
+      <span
+        id="dirtyBadge"
+        class="dirty-badge"
+        data-i18n="unsavedChanges"
+        hidden
+      ></span>
+    </div>
+    <div id="status"></div>
+
+    <hr />
+
+    <h2 data-i18n="sectionPrompt"></h2>
+    <div class="help" data-i18n="helpPrompt" style="margin-bottom: 8px"></div>
+    <textarea id="customPrompt" spellcheck="false"></textarea>
+    <div class="prompt-actions">
+      <button id="restorePrompt" data-i18n="restorePromptBtn"></button>
+    </div>
+
+    <hr />
+
+    <h2 data-i18n="sectionAnki"></h2>
+    <div
+      class="help"
+      data-i18n="helpAnkiUsage"
+      style="margin-bottom: 12px"
+    ></div>
+
+    <div class="field-group">
+      <label for="ankiField" data-i18n="labelAnkiField"></label>
+      <input type="text" id="ankiField" placeholder="Meaning" />
+      <div class="help" data-i18n="helpAnkiField"></div>
+    </div>
+
+    <button id="testAnki" data-i18n="testAnkiBtn"></button>
+    <div id="ankiStatus" class="help"></div>
+
+    <hr />
+
+    <h2 data-i18n="sectionSubs"></h2>
+    <p class="help" data-i18n="helpSubs"></p>
+
+    <div id="subsSummary" class="help" data-i18n="subsLoading"></div>
+    <div id="subsTableContainer"></div>
+
+    <div class="danger-zone">
+      <h3 data-i18n="dangerTitle"></h3>
+      <button id="clearAllLocalData" data-i18n="clearAllBtn"></button>
+      <p class="help" data-i18n="dangerHelp"></p>
+    </div>
+
+    <script src="i18n.js"></script>
+    <script src="prompts.js"></script>
+    <script src="providers.js"></script>
+    <script src="crypto.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

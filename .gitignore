@@ -1,0 +1,15 @@
+# Junk / old versions (never commit)
+descartados/
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
