@@ -19,20 +19,51 @@ A Chrome extension (Manifest V3) for language learners. Right-click any word or 
 
 ## Screenshots
 
-_Coming soon — see `assets/screenshots/README.md` for what to add._
+![The extension in the context menu: select a word and choose "Explain for my notes"](assets/screenshots/context-menu.png)
 
-## How it works
+![AI explanation panel: phrase, target word and explanation](assets/screenshots/panel.png)
 
-1. Open any video (YouTube or Bilibili) — or any page at all.
-2. Select a word or phrase, or right-click on it and choose **"Explain for my notes"**.
-3. A panel shows the phrase, the target word and the AI explanation in your native language.
-4. Click **Anki** to append the explanation to the current note, or **Copy** to keep it.
+![Popup: drop a local subtitle file for the current video](assets/screenshots/popup.png)
+
+![Options: AI provider, API key and level settings](assets/screenshots/options.png)
+
+![Options: editable prompt, Anki setup and saved subtitles](assets/screenshots/options-anki.png)
+
+## Usage
+
+### 1. Configure the AI
+
+Open the extension **Options** (toolbar icon → popup → **Options**):
+
+1. Pick your **AI provider** — OpenAI, DeepSeek or OpenRouter.
+2. Paste your **API key** for that provider and click **Save**. Each provider has its own key; the extension stores them encrypted, on your computer only.
+3. Click **Test key** — you should see "Key valid — model … responded."
+4. Choose your **native language**, the **language you are learning** and your **CEFR level**.
+
+### 2. Explain a word from a video
+
+1. Open a video on **YouTube or Bilibili** — or any website at all.
+2. **Select a word or phrase**, or simply right-click on it (works on YouTube captions, Yomitan popups, subtitle lines, plain text…).
+3. Click **"Explain for my notes"** in the context menu.
+4. A floating panel appears with:
+   - **Phrase** — the full subtitle line (from your local subtitle file when available, synced to the video's current playback time),
+   - **Word** — the target word you selected,
+   - **Explanation** — written in your native language, adapted to your level.
 
 The explanation always covers:
 
 - the meaning of the word/expression **in this specific context** (only the relevant senses),
 - a short explanation of the complete sentence,
 - a grammar breakdown when the sentence contains an advanced structure (e.g. Chinese particles 了, 过, 着, 把, 被).
+
+### 3. Copy or export to Anki
+
+- **Copy** — copies the phrase and the explanation to your clipboard.
+- **Anki** — appends the explanation to the current Anki note (see the Anki setup section below).
+
+### 4. Use local subtitle files (optional)
+
+While on a video, open the extension **popup** (toolbar icon) and drop an **SRT, VTT, TXT or JSON** subtitle file. The extension detects the current video, saves the subtitles locally, and uses the exact subtitle line at the current playback time as context — so the **Phrase** section always shows the real sentence, even when the platform's captions can't be selected.
 
 ## Installation (developer mode)
 
