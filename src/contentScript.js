@@ -8,7 +8,7 @@
 
   const PANEL_ID = "subtitle-ia-helper-panel";
   const MESSAGE_ID = "subtitle-ia-helper-message-toast";
-  let lastDetectedText = "";
+  let lastClick = null;
   let uiLang = "en";
   let toastTimer = null;
 
@@ -69,7 +69,20 @@
           }
         }
       }
-      if (foundText) lastDetectedText = foundText;
+      const snapshot = capture();
+      const inPlayer = target?.closest?.(
+        "video, .html5-video-player, .bpx-player-container, #bilibili-player, .bilibili-player, .video-js, .plyr, .jwplayer",
+      );
+      const caption = target?.closest?.(
+        ".ytp-caption-segment, .bpx-player-subtitle-panel-text, .bilibili-player-video-subtitle-panel-text, .caption-text",
+      );
+      const selected = window.getSelection()?.toString().trim();
+      lastClick = {
+        ...snapshot,
+        selection:
+          selected ||
+          (inPlayer && !caption && !yomitanHeadword ? "" : foundText),
+      };
     },
     true,
   );
@@ -212,87 +225,201 @@
     });
   }
 
-  // ---------- SUBTITLE TIMING ----------
-
-  function getCurrentVideoTime() {
-    return document.querySelector("video")?.currentTime || null;
-  }
-
-  function getCurrentVideoKey() {
-    const url = window.location.href;
-    if (url.includes("youtube.com"))
-      return "yt:" + new URLSearchParams(window.location.search).get("v");
-    if (url.includes("youtu.be"))
-      return "yt:" + (url.split("youtu.be/")[1] || "").split(/[?#]/)[0];
-    if (url.includes("bilibili.com"))
-      return "bv:" + url.match(/\/video\/([^\/?#]+)/)?.[1];
-    return "url:" + url;
-  }
-
-  function buildContextFromLocalSubtitles(localSubtitles, selectedText) {
-    if (!localSubtitles?.length) return null;
-    const currentTime = getCurrentVideoTime();
-    const safeSelected = (selectedText || "").trim();
-    let bestIndex =
-      currentTime !== null
-        ? localSubtitles.findIndex(
-            (s) => currentTime >= s.start && currentTime <= s.end,
-          )
-        : -1;
-
-    if (
-      safeSelected &&
-      (bestIndex === -1 ||
-        !localSubtitles[bestIndex].text.includes(safeSelected))
-    ) {
-      let minDistance = Infinity;
-      for (let i = 0; i < localSubtitles.length; i++) {
-        if (localSubtitles[i].text?.includes(safeSelected)) {
-          const dist = Math.abs(localSubtitles[i].start - (currentTime || 0));
-          if (dist < minDistance) {
-            minDistance = dist;
-            bestIndex = i;
-          }
-        }
-      }
-    }
-    if (bestIndex === -1) return null;
+  // Capture before the browser menu opens, not after the user picks a command.
+  const subs = VslhSubtitles;
+  function capture() {
+    const video = subs.currentVideo();
     return {
-      fullSentence: localSubtitles[bestIndex].text,
-      contextBefore: localSubtitles[bestIndex - 1]?.text || "",
-      contextAfter: localSubtitles[bestIndex + 1]?.text || "",
+      video,
+      key: subs.videoKey(location.href),
+      time: video?.currentTime ?? null,
+      visible: subs.visibleText(video),
+      href: location.href,
     };
   }
 
-  // ---------- LISTENERS ----------
+  // At most one video in memory. Never persist auto captions or write to the
+  // manual import map. Re-read the map on every request to respect edits.
+  let session;
+  function clearSession() {
+    session?.controller.abort();
+    session = null;
+    lastClick = null;
+  }
+  function checkNavigation() {
+    const key = subs.videoKey(location.href);
+    if (
+      (session && session.key !== key) ||
+      (lastClick && lastClick.key !== key)
+    )
+      clearSession();
+  }
+  window.addEventListener("pagehide", clearSession);
+  window.addEventListener("popstate", checkNavigation);
+  document.addEventListener("yt-navigate-start", clearSession);
+  window.navigation?.addEventListener("currententrychange", checkNavigation);
+  document.addEventListener(
+    "emptied",
+    (e) => {
+      if (e.target === session?.video || e.target === lastClick?.video)
+        clearSession();
+    },
+    true,
+  );
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (
+      (area === "sync" && changes.learningLanguage) ||
+      (area === "local" && changes.localSubtitlesMap)
+    )
+      clearSession();
+  });
+
+  async function automatic(snapshot, preferred) {
+    const { video, key, href } = snapshot;
+    if (!video) return null;
+    const source = video.currentSrc;
+    const showing = Array.from(video.textTracks).find(
+      (t) => t.mode === "showing",
+    );
+    if (
+      session &&
+      session.video === video &&
+      session.key === key &&
+      session.source === source &&
+      (key || session.href === href) &&
+      session.preferred === preferred &&
+      session.showing === showing &&
+      Date.now() < session.until
+    )
+      return session.promise;
+    session?.controller.abort();
+    const controller = new AbortController();
+    const entry = {
+      video,
+      key,
+      source,
+      href,
+      preferred,
+      showing,
+      controller,
+      until: Infinity,
+    };
+    session = entry;
+    const timer = setTimeout(() => controller.abort(), 4500);
+    entry.promise = subs
+      .detect(video, key, preferred, controller.signal)
+      .catch(() => null)
+      .then((result) => {
+        clearTimeout(timer);
+        entry.until = Date.now() + (result?.lines && !showing ? 300000 : 3000);
+        return result;
+      });
+    return entry.promise;
+  }
+
+  async function resolve(snapshot, word) {
+    const { key, visible, time } = snapshot;
+    const { localSubtitlesMap } = await chrome.storage.local.get({
+      localSubtitlesMap: {},
+    });
+    const local = key && localSubtitlesMap[key];
+    if (local?.length) {
+      const ctx = subs.context(local, time, word, true);
+      if (ctx || !word) return { ctx, source: "local", count: local.length };
+    }
+    const { learningLanguage } = await chrome.storage.sync.get({
+      learningLanguage: "zh-CN",
+    });
+    if (!sameVideo(snapshot)) return { source: "none" };
+    const track = await automatic(snapshot, learningLanguage);
+    const ctx = subs.context(track?.lines, time, word);
+    const clean = (s) => s.replace(/\s/g, "").toLowerCase();
+    // On other sites a video can be unrelated to the selected page text.
+    if (
+      !key &&
+      word &&
+      ![visible, ctx?.fullSentence].some(
+        (text) => text && clean(text).includes(clean(word)),
+      )
+    ) {
+      return { ctx: null, source: "none" };
+    }
+    // Prefer a selected translation or recently switched CC language over an unrelated track.
+    if (
+      visible &&
+      (!ctx ||
+        (!clean(ctx.fullSentence).includes(clean(visible)) &&
+          (!word ||
+            clean(visible).includes(clean(word)) ||
+            !clean(ctx.fullSentence).includes(clean(word)))))
+    ) {
+      return { ctx: { fullSentence: visible }, source: "visible" };
+    }
+    if (track?.login) return { ctx: null, source: "login" };
+    if (track)
+      return {
+        ctx,
+        source: "auto",
+        count: track.lines.length,
+        lang: track.lang,
+      };
+    return { ctx: null, source: "none" };
+  }
+
+  function sameVideo(snapshot) {
+    return snapshot.key
+      ? snapshot.key === subs.videoKey(location.href)
+      : snapshot.href === location.href &&
+          snapshot.video === subs.currentVideo();
+  }
+
+  async function explain(snapshot) {
+    const selection = snapshot.selection;
+    const { ctx } = await resolve(snapshot, selection);
+    if (!sameVideo(snapshot)) return;
+    if (!selection && !ctx?.fullSentence) {
+      showTemporaryMessage(t("noSelectionToast", uiLang));
+      return;
+    }
+    const payload = {
+      selectedText: ctx?.fullSentence || selection,
+      targetWord: selection.length < 50 ? selection : "",
+      contextBefore: ctx?.contextBefore || "",
+      contextAfter: ctx?.contextAfter || "",
+      url: snapshot.href,
+    };
+    chrome.runtime.sendMessage({ type: "CALL_IA", payload }, (response) => {
+      if (sameVideo(snapshot))
+        showOrUpdatePanel({
+          fullSentence: payload.selectedText,
+          targetWord: payload.targetWord,
+          ...response,
+        });
+    });
+  }
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.type === "SUBTITLE_STATUS") {
+      const snapshot = capture();
+      resolve(snapshot, "")
+        .then(({ source, count, lang, ctx }) => {
+          sendResponse(
+            sameVideo(snapshot)
+              ? { source, count, lang, text: ctx?.fullSentence || "" }
+              : null,
+          );
+        })
+        .catch(() => sendResponse(null));
+      return true;
+    }
     if (message.type === "CONTEXT_MENU_CALL_IA") {
-      const selection =
-        window.getSelection().toString().trim() || lastDetectedText;
-      if (!selection) {
-        showTemporaryMessage(t("noSelectionToast", uiLang));
-        return;
-      }
-      const videoKey = getCurrentVideoKey();
-      chrome.storage.local.get({ localSubtitlesMap: {} }, (items) => {
-        const localSubs = items.localSubtitlesMap[videoKey];
-        const subsCtx = buildContextFromLocalSubtitles(localSubs, selection);
-        const payload = {
-          selectedText: subsCtx?.fullSentence || selection,
-          targetWord: selection.length < 50 ? selection : "",
-          contextBefore: subsCtx?.contextBefore || "",
-          contextAfter: subsCtx?.contextAfter || "",
-          url: window.location.href,
-        };
-        chrome.runtime.sendMessage({ type: "CALL_IA", payload }, (response) => {
-          showOrUpdatePanel({
-            ...subsCtx,
-            targetWord: payload.targetWord,
-            ...response,
-          });
-        });
-      });
+      sendResponse({ ok: true });
+      const snapshot = lastClick || {
+        ...capture(),
+        selection: window.getSelection()?.toString().trim() || "",
+      };
+      lastClick = null;
+      if (sameVideo(snapshot)) explain(snapshot);
     }
   });
 

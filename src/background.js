@@ -2,7 +2,7 @@
 
 importScripts("i18n.js", "prompts.js", "providers.js", "crypto.js");
 
-console.log("[VSLH] background v1.6.0 started");
+console.log("[VSLH] background v1.7.0 started");
 
 const ANKI_URL = "http://127.0.0.1:8765";
 const SUPPORTED_HOSTS = /(^|\\.)(youtube\\.com|youtu\\.be|bilibili\\.com)$/;
@@ -24,7 +24,7 @@ function createContextMenu() {
       chrome.contextMenus.create({
         id: "explain-word-in-context",
         title: t("menuExplain", lang),
-        contexts: ["selection", "page"],
+        contexts: ["selection", "page", "video"],
       });
     });
   });
@@ -209,6 +209,25 @@ async function callAI(payload, settings, lang) {
 // ---------- MESSAGES ----------
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "SUBTITLE_METADATA") {
+    if (
+      !sender.tab?.id ||
+      sender.frameId !== 0 ||
+      !/^https:\/\/www\.(youtube|bilibili)\.com\//.test(sender.url || "")
+    )
+      return;
+    chrome.scripting
+      .executeScript({
+        target: { tabId: sender.tab.id },
+        world: "MAIN",
+        files: ["src/player.js"],
+      })
+      .then(
+        (results) => sendResponse(results[0]?.result || null),
+        () => sendResponse(null),
+      );
+    return true;
+  }
   if (message.type === "CALL_IA") {
     chrome.storage.sync.get(
       [
@@ -377,7 +396,11 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
             chrome.scripting.executeScript(
               {
                 target: { tabId: tab.id },
-                files: ["src/i18n.js", "src/contentScript.js"],
+                files: [
+                  "src/i18n.js",
+                  "src/subtitles.js",
+                  "src/contentScript.js",
+                ],
               },
               () => {
                 if (chrome.runtime.lastError) return; // restricted page (chrome://, Web Store, PDF, ...)

@@ -22,47 +22,8 @@ function applyLang(lang) {
   applyLanguage(document, lang);
 }
 
-function getVideoKeyFromUrl(url) {
-  try {
-    const u = new URL(url);
-    const host = u.hostname;
-
-    if (host.includes("youtube.com")) {
-      const id = u.searchParams.get("v");
-      if (id) return "yt:" + id;
-    }
-
-    if (host === "youtu.be") {
-      const id = u.pathname.replace("/", "");
-      if (id) return "yt:" + id;
-    }
-
-    if (host.includes("bilibili.com")) {
-      const m = u.pathname.match(/\/video\/([^\/?#]+)/);
-      if (m) return "bv:" + m[1];
-    }
-
-    return null;
-  } catch (e) {
-    return null;
-  }
-}
-
-function isSupportedVideoUrl(url) {
-  try {
-    const u = new URL(url);
-    return (
-      u.hostname.includes("youtube.com") ||
-      u.hostname === "youtu.be" ||
-      u.hostname.includes("bilibili.com")
-    );
-  } catch (e) {
-    return false;
-  }
-}
-
 function parseSubtitleTimeFlexible(str) {
-  const m = str.match(/(\d+):(\d+):(\d+)[,\.](\d+)/);
+  const m = str.match(/(?:(\d+):)?(\d+):(\d+)[,.](\d+)/);
   if (!m) return 0;
   const h = parseInt(m[1], 10) || 0;
   const min = parseInt(m[2], 10) || 0;
@@ -91,7 +52,7 @@ function parseSrtOrVtt(text) {
 
     const timeLine = lines[idx] || "";
     const m = timeLine.match(
-      /(\d{1,3}:\d{2}:\d{2}[,\.]\d{3})\s*-->\s*(\d{1,3}:\d{2}:\d{2}[,\.]\d{3})/,
+      /((?:\d{1,3}:)?\d{2}:\d{2}[,.]\d{3})\s*-->\s*((?:\d{1,3}:)?\d{2}:\d{2}[,.]\d{3})/,
     );
     if (!m) continue;
 
@@ -139,20 +100,22 @@ function parseSubtitleText(rawText, extensionHint) {
   if (text.startsWith("[") || text.startsWith("{")) {
     try {
       const parsed = JSON.parse(text);
-      if (Array.isArray(parsed)) {
-        return parsed
+      const segments = Array.isArray(parsed) ? parsed : parsed.segments;
+      if (Array.isArray(segments)) {
+        return segments
           .map((item) => ({
             start: Number(item.start) || 0,
             end: Number(item.end) || 0,
             text: String(item.text || "").trim(),
           }))
-          .filter((it) => it.text);
+          .filter((it) => it.text && it.end > it.start);
       }
     } catch (e) {
       console.warn("Invalid JSON, trying SRT/VTT/TXT…", e);
     }
   }
 
+  if (lower.endsWith(".json")) return [];
   if (text.startsWith("WEBVTT")) {
     const body = text.split(/\n/).slice(1).join("\n");
     return parseSrtOrVtt(body);
@@ -208,6 +171,7 @@ function saveSubtitlesForCurrentVideo(text, fileName) {
             setStatus(t("popupStorageFull", uiLang));
             return;
           }
+          detectCurrentVideo();
           setStatus(
             (truncated ? t("popupTooManyLines", uiLang) + " " : "") +
               formatMessage(t("popupSaved", uiLang), {
@@ -305,12 +269,12 @@ document.addEventListener("DOMContentLoaded", () => {
 function detectCurrentVideo() {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const tab = tabs[0];
-    if (!tab || !tab.url || !isSupportedVideoUrl(tab.url)) {
+    if (!tab || !tab.url) {
       setVideoInfo(t("popupNoVideo", uiLang));
       return;
     }
 
-    const key = getVideoKeyFromUrl(tab.url);
+    const key = VslhSubtitles.videoKey(tab.url);
     if (!key) {
       setVideoInfo(t("popupNoVideo", uiLang));
       return;
@@ -318,5 +282,24 @@ function detectCurrentVideo() {
 
     currentVideoKey = key;
     setVideoInfo(formatMessage(t("popupVideoDetected", uiLang), { key }));
+    const box = document.getElementById("captions");
+    box.hidden = false;
+    box.textContent = t("popupDetecting", uiLang);
+    chrome.tabs.sendMessage(tab.id, { type: "SUBTITLE_STATUS" }, (status) => {
+      if (chrome.runtime.lastError || !status) {
+        box.textContent = t("captionReload", uiLang);
+        return;
+      }
+      const label = {
+        auto: t("captionAuto", uiLang),
+        visible: t("captionVisible", uiLang),
+        local: t("captionLocal", uiLang),
+        none: t("captionNone", uiLang),
+        login: t("captionLogin", uiLang),
+      }[status.source];
+      box.textContent =
+        [label, status.lang, status.count].filter(Boolean).join(" · ") +
+        (status.text ? "\n" + status.text.slice(0, 200) : "");
+    });
   });
 }
