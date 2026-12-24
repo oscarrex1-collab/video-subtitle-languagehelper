@@ -16,6 +16,8 @@ INCLUDE = [
     "_locales/es/messages.json",
     "src/background.js",
     "src/contentScript.js",
+    "src/subtitles.js",
+    "src/player.js",
     "src/crypto.js",
     "src/i18n.js",
     "src/options.html",

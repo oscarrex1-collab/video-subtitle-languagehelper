@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "default_locale": "en",
   "permissions": ["storage", "contextMenus", "activeTab", "scripting"],
   "host_permissions": [
@@ -23,7 +23,7 @@
         "https://youtu.be/*",
         "https://www.bilibili.com/*"
       ],
-      "js": ["src/i18n.js", "src/contentScript.js"],
+      "js": ["src/i18n.js", "src/subtitles.js", "src/contentScript.js"],
       "css": ["src/panel.css"],
       "run_at": "document_idle"
     }

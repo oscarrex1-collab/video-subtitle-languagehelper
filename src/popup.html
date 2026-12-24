@@ -37,6 +37,16 @@
         color: #444;
         word-break: break-all;
       }
+      #captions {
+        color: #075e55;
+        background: #edf8f6;
+        border-left: 3px solid #0c746a;
+        margin: 0 0 10px;
+        padding: 8px;
+        font-size: 12px;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
       #dropZone {
         border: 2px dashed #0c746a;
         border-radius: 6px;
@@ -88,6 +98,7 @@
     </div>
     <div id="videoInfo" data-i18n="popupDetecting"></div>
 
+    <div id="captions" role="status" hidden></div>
     <div id="dropZone">
       <span data-i18n="popupDropTitle"></span>
       <small data-i18n="popupDropHint"></small>
@@ -101,6 +112,7 @@
     <button id="optionsLink" type="button" data-i18n="popupOptions"></button>
 
     <script src="i18n.js"></script>
+    <script src="subtitles.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

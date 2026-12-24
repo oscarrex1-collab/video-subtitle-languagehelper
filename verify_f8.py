@@ -8,7 +8,7 @@ errors = []
 
 # 1. node --check on all JS files
 js_files = ["i18n.js", "prompts.js", "providers.js", "crypto.js",
-            "background.js", "contentScript.js", "options.js", "popup.js"]
+            "background.js", "subtitles.js", "player.js", "contentScript.js", "options.js", "popup.js"]
 for f in js_files:
     p = os.path.join(SRC, f)
     r = subprocess.run(["node", "--check", p], capture_output=True, text=True)
@@ -102,7 +102,7 @@ else:
 
 # 4. Every data-i18n / t("key") used in code/html must exist in all language blocks
 used_keys = set()
-for f in ["options.html", "popup.html", "contentScript.js", "options.js", "popup.js", "background.js"]:
+for f in ["options.html", "popup.html", "subtitles.js", "player.js", "contentScript.js", "options.js", "popup.js", "background.js"]:
     p = os.path.join(SRC, f)
     with open(p, encoding="utf-8") as fh:
         src = fh.read()
@@ -161,7 +161,7 @@ for ico in manifest.get("icons", {}).values():
 for ico in manifest.get("action", {}).get("default_icon", {}).values():
     refs.append(os.path.join(ROOT, ico))
 refs += [os.path.join(ROOT, "src", f) for f in
-         ["background.js", "options.html", "popup.html", "contentScript.js", "panel.css", "i18n.js"]]
+         ["background.js", "options.html", "popup.html", "subtitles.js", "player.js", "contentScript.js", "panel.css", "i18n.js"]]
 for r in refs:
     if not os.path.exists(r):
         errors.append(f"manifest references missing file: {r}")
